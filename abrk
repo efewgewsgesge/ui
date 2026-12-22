@@ -2919,7 +2919,7 @@ function UI:_BuildWindow(Config, startup)
         Position = UDim2.new(0, 0, 0, Window.Topbar.Height + 13),
         Size = UDim2.new(0, Window.SideBarWidth, 0, Window.Size.Y.Offset - Window.Topbar.Height - 13),
         ClipsDescendants = true, ZIndex = 3,
-        BackgroundTransparency = 1,
+        BackgroundTransparency = 0,
         ThemeID = {BackgroundColor3 = "SideBar"},
     }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 16)})})
 
@@ -3028,7 +3028,8 @@ function UI:_BuildWindow(Config, startup)
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 0, 8),
         Size = UDim2.new(1, 0, 1, UserFrame.Visible and -64 or -16),
-        ScrollBarThickness = 0
+        ScrollBarThickness = 2, ScrollBarImageTransparency = 0.45,
+        ThemeID = {ScrollBarImageColor3 = "Muted"}
     },{
         VexUI:Create("UIListLayout", {
             FillDirection = Enum.FillDirection.Vertical,
@@ -3068,14 +3069,14 @@ function UI:_BuildWindow(Config, startup)
     local categories, expanded, selected = {}, nil, nil
     local function sidebarCategory(config)
         if config.Pinned or config.SidebarHome or not config.Group then return end
-        local name, order, icon = config.Group, (config.GroupOrder or 50) * 1000, config.GroupIcon
+        local name, order = config.Group, (config.GroupOrder or 50) * 1000
         local label = config.Title
         if name == "Reach" then
             if label == "Leg Reach" or label == "Leg Reach Settings" or label == "Leg Reach 2" then
                 name = "Leg Reach"
                 label = ({["Leg Reach"]="Overview", ["Leg Reach Settings"]="Settings"})[label] or label
             else
-                name, order, icon = "Other Reach", order + 500, config.Icon
+                name, order = "Other Reach", order + 500
             end
         elseif label == name then
             label = "Overview"
@@ -3090,19 +3091,18 @@ function UI:_BuildWindow(Config, startup)
             Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
             BorderSizePixel = 0, ZIndex = 5, ThemeID = {BackgroundColor3 = "Tab.Background|ElementColor"},
         }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
-        if icon then
-            VexUI:Create("ImageLabel", {
-                Parent = header, BackgroundTransparency = 1, Image = GetIcon(icon),
-                Position = UDim2.new(0,11,0.5,-8), Size = UDim2.fromOffset(16,16),
-                ZIndex = 6, ThemeID = {ImageColor3 = "Text"},
-            })
-        end
-        local inset = icon and 36 or 12
+        local inset = 12
+        group.count = VexUI:Create("TextLabel", {
+            Parent = header, Text = "0", BackgroundTransparency = 1,
+            Position = UDim2.new(1,-47,0,0), Size = UDim2.new(0,20,1,0),
+            Font = Enum.Font.SourceSans, TextSize = 15, ZIndex = 6,
+            ThemeID = {TextColor3 = "Muted"},
+        })
         local title = VexUI:Create("TextLabel", {
             Parent = header, Text = name, BackgroundTransparency = 1,
-            Position = UDim2.fromOffset(inset,0), Size = UDim2.new(1,-inset-26,1,0),
+            Position = UDim2.fromOffset(inset,0), Size = UDim2.new(1,-inset-47,1,0),
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-            Font = Enum.Font.GothamMedium, TextSize = 13, ZIndex = 6, ThemeID = {TextColor3 = "Text"},
+            Font = Enum.Font.SourceSansSemibold, TextSize = 17, ZIndex = 6, ThemeID = {TextColor3 = "Text"},
         })
         local arrow = VexUI:Create("ImageLabel", {
             Parent = header, Image = GetIcon("chevron-down"), BackgroundTransparency = 1,
@@ -3115,7 +3115,7 @@ function UI:_BuildWindow(Config, startup)
             local current = selected == group
             Utility:TweenObject(header, {BackgroundTransparency = (current and not open) and 0 or
                 (hover and 0.48 or (open and 0.72 or 1))}, 0.13)
-            Utility:TweenObject(title, {TextTransparency = (open or current or hover) and 0 or 0.22}, 0.13)
+            Utility:TweenObject(title, {TextTransparency = (open or current or hover) and 0 or 0.10}, 0.13)
             Utility:TweenObject(arrow, {Rotation = open and 0 or -90}, 0.15)
         end
         function group.show(open)
@@ -3187,23 +3187,24 @@ function UI:_BuildWindow(Config, startup)
         })
         if category then
             table.insert(category.rows, TabBack)
-            VexUI:Create("Frame", {
-                Parent = TabBack, Position = UDim2.new(0,18,0.5,-7), Size = UDim2.fromOffset(1,14),
-                BorderSizePixel = 0, BackgroundTransparency = 0.55, ZIndex = 5,
-                ThemeID = {BackgroundColor3 = "Muted"},
-            })
+            category.count.Text = tostring(#category.rows)
         end
+        local marker = VexUI:Create("Frame", {
+            Parent = TabBack, Position = UDim2.new(0,category and 16 or 4,0.5,-9),
+            Size = UDim2.fromOffset(3,18), BorderSizePixel = 0,
+            BackgroundTransparency = 1, ZIndex = 5, ThemeID = {BackgroundColor3 = "Accent"},
+        }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0,2)})})
         local TabTitle = VexUI:Create("TextLabel", {
             Parent = TabBack,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             RichText = true,
             Size = UDim2.new(1, 0, 1, 0),
-            FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+            Font = category and Enum.Font.SourceSans or Enum.Font.SourceSansSemibold,
             Text = rowLabel or Tab.Title,
             AutomaticSize = "None",
             TextTransparency = 0,
-            TextSize = 13,
+            TextSize = category and 16 or 17,
             ZIndex = 5,
             TextWrapped = false,
             TextTruncate = Enum.TextTruncate.AtEnd,
@@ -3215,12 +3216,12 @@ function UI:_BuildWindow(Config, startup)
             }
         }, {
             VexUI:Create("UIPadding", {
-                PaddingLeft = UDim.new(0,category and 32 or 12),
+                PaddingLeft = UDim.new(0,category and 30 or 12),
                 PaddingRight = UDim.new(0,8)
             })
         })
         local TabIcon
-        if Tab.Icon and not category then
+        if Tab.Icon and not category and not Config.SidebarHome then
             TabIcon = VexUI:Create("ImageLabel", {
                 AnchorPoint = Vector2.new(0, 0.5),
                 Image = GetIcon(Tab.Icon),
@@ -3242,8 +3243,9 @@ function UI:_BuildWindow(Config, startup)
         local hovered = false
         local function paint()
             local active = Window.SelectedTabRow == TabBack
-            local dim = active and 0 or (hovered and 0.12 or 0.36)
+            local dim = active and 0 or (hovered and 0.12 or 0.22)
             TabTitle.FontFace = active and bold or regular
+            Utility:TweenObject(marker, {BackgroundTransparency = active and 0 or 1}, 0.13)
             Utility:TweenObject(TabBack, {BackgroundTransparency = active and 0 or (hovered and 0.55 or 1)}, 0.13)
             Utility:TweenObject(TabTitle, {TextTransparency = dim}, 0.13)
             if TabIcon then Utility:TweenObject(TabIcon, {ImageTransparency = dim}, 0.13) end
@@ -5142,10 +5144,10 @@ function UI:_BuildWindow(Config, startup)
     local visibilityRevision = 0
     local function RestoreTransparency(duration)
         Utility:TweenObject(Main, {BackgroundTransparency = Window.TransparencyNum}, duration)
-        local sidebarAlpha = Window.TransparencyNum
+        local sidebarAlpha = 0
         Utility:TweenObject(TabFrame, {BackgroundTransparency = sidebarAlpha}, duration)
         if Window.ActiveElementFrame then
-            Utility:TweenObject(Window.ActiveElementFrame, {BackgroundTransparency = sidebarAlpha}, duration)
+            Utility:TweenObject(Window.ActiveElementFrame, {BackgroundTransparency = Window.TransparencyNum}, duration)
         end
         for _, child in ipairs(TabFrame:GetChildren()) do
             if child:IsA("Frame") and child.Size == UDim2.new(0, 16, 0, 16) then
