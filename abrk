@@ -644,10 +644,37 @@ end
 function Utility:StylePanel(content)
     local panel = content.Parent
     if not panel or panel:FindFirstChild("PanelOutline") then return end
-    panel.BackgroundTransparency = 0
-    VexUI:Create("UIStroke", {
+    -- A translucent tint and a separate reflection keep the controls fully opaque.
+    panel.BackgroundTransparency = 0.24
+    local sheen = VexUI:Create("Frame", {
+        Name = "PanelSheen", Parent = panel, Size = UDim2.fromScale(1,1),
+        BorderSizePixel = 0, BackgroundColor3 = Color3.new(1,1,1),
+        BackgroundTransparency = 0, Active = false, ZIndex = panel.ZIndex,
+    })
+    local corner = panel:FindFirstChildOfClass("UICorner")
+    VexUI:Create("UICorner", {Parent = sheen, CornerRadius = corner and corner.CornerRadius or UDim.new(0,10)})
+    VexUI:Create("UIGradient", {
+        Parent = sheen, Rotation = 64,
+        Color = ColorSequence.new(Color3.fromRGB(239,232,255), Color3.fromRGB(166,136,242)),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.855),
+            NumberSequenceKeypoint.new(0.22, 0.938),
+            NumberSequenceKeypoint.new(0.68, 0.988),
+            NumberSequenceKeypoint.new(1, 0.94),
+        }),
+    })
+    local rim = VexUI:Create("UIStroke", {
         Name = "PanelOutline", Parent = panel, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Thickness = 1, Transparency = 0.32, ThemeID = {Color = "Outline"},
+        Thickness = 1, Transparency = 0, Color = Color3.fromRGB(228,216,255),
+    })
+    VexUI:Create("UIGradient", {
+        Parent = rim, Rotation = 72,
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.65),
+            NumberSequenceKeypoint.new(0.38, 0.88),
+            NumberSequenceKeypoint.new(0.78, 0.94),
+            NumberSequenceKeypoint.new(1, 0.82),
+        }),
     })
     local header = panel:FindFirstChild("FeatureCardHeader")
     local title = header and header:FindFirstChild("FeatureCardTitle")
@@ -3150,7 +3177,7 @@ function UI:_BuildWindow(Config, startup)
             Parent = header, Text = name, BackgroundTransparency = 1,
             Position = UDim2.fromOffset(inset,0), Size = UDim2.new(1,-inset-47,1,0),
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-            Font = Enum.Font.SourceSansSemibold, TextSize = 17, ZIndex = 6, ThemeID = {TextColor3 = "Text"},
+            Font = Enum.Font.GothamMedium, TextSize = 13, ZIndex = 6, ThemeID = {TextColor3 = "Text"},
         })
         local arrow = VexUI:Create("ImageLabel", {
             Parent = header, Image = GetIcon("chevron-down"), BackgroundTransparency = 1,
@@ -3250,11 +3277,11 @@ function UI:_BuildWindow(Config, startup)
             BorderSizePixel = 0,
             RichText = true,
             Size = UDim2.new(1, 0, 1, 0),
-            Font = category and Enum.Font.SourceSans or Enum.Font.SourceSansSemibold,
+            FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
             Text = rowLabel or Tab.Title,
             AutomaticSize = "None",
             TextTransparency = 0,
-            TextSize = category and 16 or 17,
+            TextSize = 13,
             ZIndex = 5,
             TextWrapped = false,
             TextTruncate = Enum.TextTruncate.AtEnd,
