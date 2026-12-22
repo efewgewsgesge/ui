@@ -3064,6 +3064,85 @@ function UI:_BuildWindow(Config, startup)
         end
     end
 
+    -- Keep headers out of TabList so page indices and search callbacks stay stable.
+    local categories, expanded, selected = {}, nil, nil
+    local function sidebarCategory(config)
+        if config.Pinned or config.SidebarHome or not config.Group then return end
+        local name, order, icon = config.Group, (config.GroupOrder or 50) * 1000, config.GroupIcon
+        local label = config.Title
+        if name == "Reach" then
+            if label == "Leg Reach" or label == "Leg Reach Settings" or label == "Leg Reach 2" then
+                name = "Leg Reach"
+                label = ({["Leg Reach"]="Overview", ["Leg Reach Settings"]="Settings"})[label] or label
+            else
+                name, order, icon = "Other Reach", order + 500, config.Icon
+            end
+        elseif label == name then
+            label = "Overview"
+        end
+        if categories[name] then return categories[name], label end
+
+        local group = {rows = {}, order = order}
+        categories[name] = group
+        local header = VexUI:Create("TextButton", {
+            Name = name .. "Category", Parent = LeftScroll, LayoutOrder = order,
+            Size = UDim2.new(1, 0, 0, UserInputService.TouchEnabled and 44 or 36),
+            Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
+            BorderSizePixel = 0, ZIndex = 5, ThemeID = {BackgroundColor3 = "Tab.Background|ElementColor"},
+        }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 8)})})
+        if icon then
+            VexUI:Create("ImageLabel", {
+                Parent = header, BackgroundTransparency = 1, Image = GetIcon(icon),
+                Position = UDim2.new(0,11,0.5,-8), Size = UDim2.fromOffset(16,16),
+                ZIndex = 6, ThemeID = {ImageColor3 = "Text"},
+            })
+        end
+        local inset = icon and 36 or 12
+        local title = VexUI:Create("TextLabel", {
+            Parent = header, Text = name, BackgroundTransparency = 1,
+            Position = UDim2.fromOffset(inset,0), Size = UDim2.new(1,-inset-26,1,0),
+            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+            Font = Enum.Font.GothamMedium, TextSize = 13, ZIndex = 6, ThemeID = {TextColor3 = "Text"},
+        })
+        local arrow = VexUI:Create("ImageLabel", {
+            Parent = header, Image = GetIcon("chevron-down"), BackgroundTransparency = 1,
+            Position = UDim2.new(1,-23,0.5,-7), Size = UDim2.fromOffset(14,14),
+            Rotation = -90, ZIndex = 6, ThemeID = {ImageColor3 = "Muted"},
+        })
+        local hover = false
+        function group.paint()
+            local open = expanded == group
+            local current = selected == group
+            Utility:TweenObject(header, {BackgroundTransparency = (current and not open) and 0 or
+                (hover and 0.48 or (open and 0.72 or 1))}, 0.13)
+            Utility:TweenObject(title, {TextTransparency = (open or current or hover) and 0 or 0.22}, 0.13)
+            Utility:TweenObject(arrow, {Rotation = open and 0 or -90}, 0.15)
+        end
+        function group.show(open)
+            for _, row in ipairs(group.rows) do row.Visible = open end
+            group.paint()
+        end
+        function group.expand()
+            if expanded == group then return end
+            local old = expanded
+            expanded = group
+            if old then old.show(false) end
+            group.show(true)
+        end
+        header.MouseEnter:Connect(function() hover = true; group.paint() end)
+        header.MouseLeave:Connect(function() hover = false; group.paint() end)
+        header.Activated:Connect(function()
+            if expanded == group then
+                expanded = nil
+                group.show(false)
+            else
+                group.expand()
+            end
+        end)
+        group.paint()
+        return group, label
+    end
+
     function Window:Tab(Config, type)
         local Tab = {
             Title = Config.Title or "Tab",
@@ -3072,7 +3151,11 @@ function UI:_BuildWindow(Config, startup)
             Callback = Config.Callback or function() end
         }
 
+        local category, rowLabel
+        if not type then category, rowLabel = sidebarCategory(Config) end
         local TabBack = VexUI:Create("Frame", {
+            LayoutOrder = category and (category.order + (Config.Order or #category.rows + 1)) or (Config.Order or 0),
+            Visible = not category or expanded == category,
             Parent = type or LeftScroll,
             AnchorPoint = Vector2.new(0, 0),
             Position = UDim2.new(0, 0, 0, 0),
@@ -3102,6 +3185,14 @@ function UI:_BuildWindow(Config, startup)
                 CornerRadius = UDim.new(0, 8),
             }),
         })
+        if category then
+            table.insert(category.rows, TabBack)
+            VexUI:Create("Frame", {
+                Parent = TabBack, Position = UDim2.new(0,18,0.5,-7), Size = UDim2.fromOffset(1,14),
+                BorderSizePixel = 0, BackgroundTransparency = 0.55, ZIndex = 5,
+                ThemeID = {BackgroundColor3 = "Muted"},
+            })
+        end
         local TabTitle = VexUI:Create("TextLabel", {
             Parent = TabBack,
             BackgroundTransparency = 1,
@@ -3109,7 +3200,7 @@ function UI:_BuildWindow(Config, startup)
             RichText = true,
             Size = UDim2.new(1, 0, 1, 0),
             FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
-            Text = Tab.Title,
+            Text = rowLabel or Tab.Title,
             AutomaticSize = "None",
             TextTransparency = 0,
             TextSize = 13,
@@ -3124,12 +3215,12 @@ function UI:_BuildWindow(Config, startup)
             }
         }, {
             VexUI:Create("UIPadding", {
-                PaddingLeft = UDim.new(0,12),
+                PaddingLeft = UDim.new(0,category and 32 or 12),
                 PaddingRight = UDim.new(0,8)
             })
         })
         local TabIcon
-        if Tab.Icon then
+        if Tab.Icon and not category then
             TabIcon = VexUI:Create("ImageLabel", {
                 AnchorPoint = Vector2.new(0, 0.5),
                 Image = GetIcon(Tab.Icon),
@@ -3215,7 +3306,12 @@ function UI:_BuildWindow(Config, startup)
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
             ZIndex = 11, ThemeID = {TextColor3 = "Text"},
         })
-       local function SelectTab()
+        local function SelectTab()
+            local oldCategory = selected
+            selected = category
+            if category then category.expand() end
+            if oldCategory and oldCategory ~= selected then oldCategory.paint() end
+            if category then category.paint() end
             for i, v in next, ElementFolder:GetChildren() do
                 if v:IsA("GuiObject") then
                     v.Visible = false
