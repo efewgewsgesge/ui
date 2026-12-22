@@ -614,8 +614,56 @@ function Utility:ElText(parent, title, desc, scope)
     return Title, Desc
 end
 
--- One-way layout: native text determines the column height; the column determines
--- the row height. No content node uses a percentage of its auto-sized parent height.
+-- Grouped rows share one outer outline and inset dividers.
+function Utility:StylePanelRow(row)
+    if row.Name == "RowDivider" then
+        row.BackgroundTransparency = 0.42
+        row.Size = UDim2.new(1,-28,0,1)
+        return
+    end
+    local surface = row:FindFirstChild("Card")
+    if not surface or not surface:IsA("Frame") then return end
+    -- The parent owns the background. Keep control tracks and input fields intact.
+    surface.BackgroundTransparency = 1
+    surface.BorderSizePixel = 0
+    local outline = surface:FindFirstChildOfClass("UIStroke")
+    if outline then outline.Enabled = false end
+    local column = surface:FindFirstChild("TextColumn")
+    if column then
+        for _, label in ipairs(column:GetChildren()) do
+            if label:IsA("TextLabel") then
+                label.TextWrapped = true
+                label.AutomaticSize = Enum.AutomaticSize.Y
+                local padding = label:FindFirstChildOfClass("UIPadding")
+                if padding then padding.PaddingLeft = UDim.new(0,14) end
+            end
+        end
+    end
+end
+
+function Utility:StylePanel(content)
+    local panel = content.Parent
+    if not panel or panel:FindFirstChild("PanelOutline") then return end
+    panel.BackgroundTransparency = 0
+    VexUI:Create("UIStroke", {
+        Name = "PanelOutline", Parent = panel, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Thickness = 1, Transparency = 0.32, ThemeID = {Color = "Outline"},
+    })
+    local header = panel:FindFirstChild("FeatureCardHeader")
+    local title = header and header:FindFirstChild("FeatureCardTitle")
+    if title then
+        title.Font = Enum.Font.SourceSansSemibold
+        title.TextSize = game:GetService("UserInputService").TouchEnabled and 16 or 17
+        title.TextTruncate = Enum.TextTruncate.AtEnd
+        title.ClipsDescendants = true
+        local inset = math.max(14, title.Position.X.Offset)
+        title.Position = UDim2.fromOffset(inset,0)
+        title.Size = UDim2.new(1,-inset-14,1,0)
+    end
+    content.ChildAdded:Connect(function(row) Utility:StylePanelRow(row) end)
+    for _, row in ipairs(content:GetChildren()) do Utility:StylePanelRow(row) end
+end
+
 function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     local row = VexUI:Create("Frame", {
         Name = scope .. "Row", Parent = RightScroll,
@@ -3190,9 +3238,11 @@ function UI:_BuildWindow(Config, startup)
             category.count.Text = tostring(#category.rows)
         end
         local marker = VexUI:Create("Frame", {
-            Parent = TabBack, Position = UDim2.new(0,category and 16 or 4,0.5,-9),
-            Size = UDim2.fromOffset(3,18), BorderSizePixel = 0,
-            BackgroundTransparency = 1, ZIndex = 5, ThemeID = {BackgroundColor3 = "Accent"},
+            Name = "ActiveTabLine", Parent = TabBack,
+            Position = UDim2.new(0,category and 16 or 4,0.5,-8),
+            Size = UDim2.fromOffset(3,16), BorderSizePixel = 0,
+            BackgroundColor3 = Color3.fromRGB(182, 123, 255),
+            BackgroundTransparency = 1, ZIndex = 7,
         }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0,2)})})
         local TabTitle = VexUI:Create("TextLabel", {
             Parent = TabBack,
@@ -3301,6 +3351,11 @@ function UI:_BuildWindow(Config, startup)
         })
 
 
+        RightScroll.DescendantAdded:Connect(function(child)
+            if child.Name == "FeatureCardContent" and child:IsA("Frame") then
+                Utility:StylePanel(child)
+            end
+        end)
         VexUI:Create("TextLabel", {
             Name = "PageHeading", Parent = RightScroll, LayoutOrder = -1000,
             Size = UDim2.new(1, -12, 0, 34), BackgroundTransparency = 1,
