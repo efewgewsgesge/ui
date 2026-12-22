@@ -675,7 +675,7 @@ function Utility:ElText(parent, title, desc, scope)
         AutomaticSize = "Y",
         ZIndex = 16,
         FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", compact and Enum.FontWeight.Medium or Enum.FontWeight.SemiBold),
-        TextSize = compact and (touch and 12 or 13) or (touch and 15 or 14),
+        TextSize = compact and (touch and 12 or 15) or (touch and 15 or 14),
         TextColor3 = Color3.fromRGB(255, 255, 255),
         RichText = true,
         TextWrapped = true,
@@ -706,7 +706,7 @@ end
 -- the row height. No content node uses a percentage of its auto-sized parent height.
 function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     local mobile = UI.Window and UI.Window.Layout == "Compact" and game:GetService("UserInputService").TouchEnabled
-    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 38 or 36 end
+    if UI.Window and UI.Window.Layout == "Compact" and sizeY == 40 then sizeY = game:GetService("UserInputService").TouchEnabled and 38 or 46 end
     local row = VexUI:Create("Frame", {
         Name = scope .. "Row", Parent = RightScroll,
         BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.None,
@@ -1168,72 +1168,96 @@ end
     end)
 
 -- A themed startup card that follows the main interface palette and spacing.
--- Two-color horizontal spans sampled from the supplied Lyris artwork.
--- Use native UI primitives so branding also renders without an asset service.
+-- Coverage from 15x15 source samples per pixel. Each run stores x, length,
+-- and a five-bit alpha with bit 5 selecting the violet ink.
 local markRows = {
-    {},
-    {352,3,2},
-    {347,6,2},
-    {342,9,2},
-    {337,12,2},
-    {334,13,2},
-    {327,3,1,330,15,2},
-    {321,6,1,327,17,2},
-    {315,8,1,323,20,2},
-    {308,11,1,319,24,2},
-    {300,15,1,316,27,2},
-    {291,19,1,315,29,2,428,132,2},
-    {281,24,1,315,31,2,511,66,2},
-    {269,30,1,316,35,2,524,54,2},
-    {255,37,1,319,38,2,523,49,2},
-    {236,49,1,325,43,2,515,45,2},
-    {211,66,1,333,51,2,502,43,2},
-    {177,69,1,349,59,2,484,41,2},
-    {132,69,1,377,68,2,464,39,2},
-    {70,143,1,426,84,2},
-    {170,78,1,363,129,2},
-    {211,54,1,329,96,2},
-    {122,7,1,231,43,1,315,74,2},
-    {104,12,1,243,35,1,307,52,2},
-    {88,19,1,251,30,1,287,13,1,300,38,2},
-    {75,27,1,247,42,1,294,30,2},
-    {66,41,1,199,52,1,257,24,1,288,24,2},
-    {62,146,1,258,22,1,283,20,2},
-    {70,83,1,257,21,1,278,17,2},
-    {256,19,1,275,12,2},
-    {255,16,1,271,9,2},
-    {253,14,1,267,7,2},
-    {251,12,1,263,5,2},
-    {249,10,1,259,3,2},
-    {246,9,1},
-    {244,7,1},
-    {241,6,1},
-    {238,4,1},
-    {},
-    {},
+    {23,1,34},
+    {23,1,38},
+    {23,1,43},
+    {22,1,37,23,1,44},
+    {22,1,47,23,1,40},
+    {22,1,58,23,1,36},
+    {21,1,6,22,1,62,23,1,33},
+    {21,1,18,22,1,61},
+    {20,1,2,21,1,61,22,1,59},
+    {20,1,15,21,1,62,22,1,58},
+    {19,1,3,20,1,27,21,1,61,22,1,59,31,1,33,32,1,35,33,1,36,34,1,35,35,1,33},
+    {19,1,18,20,1,21,21,1,62,22,1,61,26,1,34,27,1,40,28,1,44,29,1,48,30,1,52,31,1,57,32,1,61,33,2,63,35,1,62,36,1,56,37,1,44},
+    {18,1,9,19,1,31,20,1,10,21,1,62,22,1,63,23,1,35,24,1,33,25,1,36,26,1,37,27,1,34,33,1,40,34,1,56,35,3,63,38,1,44},
+    {17,1,5,18,2,28,20,1,1,21,1,59,22,1,63,23,1,44,34,1,35,35,3,63,38,1,48},
+    {16,1,5,17,1,27,18,1,31,19,1,15,21,1,54,22,1,63,23,1,57,24,1,33,34,1,36,35,2,63,37,1,62,38,1,37},
+    {15,1,11,16,1,29,17,1,31,18,1,29,19,1,2,21,1,43,22,2,63,24,1,48,34,1,53,35,2,63,37,1,43},
+    {13,1,7,14,1,23,15,2,31,17,1,29,18,1,12,22,1,55,23,2,63,25,1,50,26,1,33,33,1,49,34,1,63,35,1,61,36,1,42},
+    {10,1,2,11,1,12,12,1,24,13,2,31,15,1,26,16,1,14,17,1,2,22,1,33,23,1,51,24,2,63,26,1,58,27,1,43,28,1,33,31,1,33,32,1,52,33,1,63,34,1,57,35,1,37},
+    {7,1,4,8,1,13,9,1,22,10,2,30,12,1,23,13,1,14,14,1,5,24,1,38,25,1,51,26,1,61,27,1,63,28,1,60,29,1,49,30,1,43,31,1,58,32,1,62,33,1,48,34,1,33},
+    {2,1,3,3,1,8,4,1,14,5,1,20,6,1,27,7,4,31,11,1,30,12,1,26,13,1,21,14,1,13,15,1,2,26,1,36,27,1,48,28,1,58,29,3,63,32,1,58,33,1,50,34,1,45,35,1,40,36,1,36,37,1,33},
+    {1,3,1,7,1,1,8,1,3,9,1,5,10,1,10,11,1,17,12,1,25,13,2,31,15,1,30,16,1,16,17,1,1,23,1,39,24,1,50,25,1,59,26,4,63,30,1,60,31,1,54,32,1,48,33,1,44,34,1,41,35,1,39,36,1,37,37,1,35,38,1,33},
+    {9,1,3,13,1,7,14,1,24,15,2,31,17,1,20,21,1,39,22,1,56,23,4,63,27,1,57,28,1,45,29,1,36},
+    {7,1,3,8,1,11,15,1,18,16,2,31,18,1,7,20,1,34,21,1,61,22,3,63,25,1,53,26,1,39},
+    {6,1,5,7,1,19,8,1,1,15,1,1,16,1,24,17,1,31,18,1,17,20,1,48,21,2,63,23,1,55,24,1,38},
+    {5,1,6,6,1,28,7,1,5,16,1,9,17,1,31,18,1,25,19,1,20,20,1,62,21,1,63,22,1,49},
+    {4,1,3,5,1,28,6,1,26,15,1,5,16,1,17,17,1,31,18,1,28,19,1,55,20,1,63,21,1,50},
+    {4,1,19,5,1,31,6,1,30,7,1,8,11,1,3,12,1,10,13,1,17,14,1,26,15,1,28,16,1,18,17,1,28,18,1,23,19,1,56,20,1,57,21,1,33},
+    {4,1,27,5,3,31,8,1,29,9,1,27,10,1,29,11,1,31,12,1,28,13,1,19,14,1,9,15,1,1,17,1,26,18,1,24,19,1,62,20,1,38},
+    {4,1,10,5,1,25,6,2,28,8,1,25,9,1,20,10,1,14,11,1,6,17,1,26,18,1,30,19,1,52},
+    {17,1,28,18,1,62,19,1,37},
+    {16,1,1,17,1,30,18,1,53},
+    {16,1,4,17,1,30,18,1,40},
+    {16,1,9,17,1,26},
+    {16,1,13,17,1,15},
+    {16,1,17,17,1,36},
+    {16,1,16},
+    {16,1,12},
+    {15,1,4,16,1,5},
+    {15,1,5},
+    {15,1,1},
 }
-local function lyrisMark(parent, size, position, layer)
-    local mark = Instance.new("Frame")
+local function lyrisMark(parent,size,position,layer)
+    local mark = Instance.new("ImageLabel")
     mark.Name = "LyrisMark"
     mark.BackgroundTransparency = 1
     mark.Size = UDim2.fromOffset(size,size)
     mark.Position = position
     mark.ZIndex = layer
-    local colors = {Color3.new(1,1,1),Color3.fromHex("a338ff")}
-    for y, row in ipairs(markRows) do
-        local top = math.round((y-1)*size/#markRows)
-        local height = math.round(y*size/#markRows)-top
-        if height > 0 then
+    local pixels = buffer.create(40*40*4)
+    local function visit(draw)
+        for y,row in ipairs(markRows) do
             for i=1,#row,3 do
-                local bar = Instance.new("Frame")
-                bar.BorderSizePixel = 0
-                bar.BackgroundColor3 = colors[row[i+2]]
-                bar.Position = UDim2.fromOffset(math.round(row[i]*size/600),top)
-                bar.Size = UDim2.fromOffset(math.max(1,math.round(row[i+1]*size/600)),height)
-                bar.ZIndex = layer
-                bar.Parent = mark
+                local ink = row[i+2]
+                draw(row[i],y-1,row[i+1],ink>=32 and Color3.fromHex("a338ff") or Color3.new(1,1,1),(ink%32)/31)
             end
         end
+    end
+    visit(function(x,y,n,color,alpha)
+        for col=x,x+n-1 do
+            local offset = (y*40+col)*4
+            buffer.writeu8(pixels,offset,math.round(color.R*255))
+            buffer.writeu8(pixels,offset+1,math.round(color.G*255))
+            buffer.writeu8(pixels,offset+2,255)
+            buffer.writeu8(pixels,offset+3,math.round(alpha*255))
+        end
+    end)
+    local texture
+    local ok = pcall(function()
+        texture = game:GetService("AssetService"):CreateEditableImage({Size=Vector2.new(40,40)})
+        texture:WritePixelsBuffer(Vector2.zero,Vector2.new(40,40),pixels)
+        mark.ImageContent = Content.fromObject(texture)
+    end)
+    if ok then
+        mark.Destroying:Once(function() texture:Destroy() end)
+    else
+        if texture then texture:Destroy() end
+        -- Preserve edge coverage on clients without editable image access.
+        visit(function(x,y,n,color,alpha)
+            local bar = Instance.new("Frame")
+            bar.BorderSizePixel = 0
+            bar.BackgroundColor3 = color
+            bar.BackgroundTransparency = 1-alpha
+            bar.Position = UDim2.fromScale(x/40,y/40)
+            bar.Size = UDim2.fromScale(n/40,1/40)
+            bar.ZIndex = layer
+            bar.Parent = mark
+        end)
     end
     mark.Parent = parent
     return mark
@@ -5444,7 +5468,7 @@ function UI:_BuildWindow(Config, startup)
                     BackgroundTransparency = 1, Position = UDim2.fromOffset(titleInset, 0), Size = UDim2.new(1, -titleInset-24, 0, 22),
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-                    Text = Config.Title, TextSize = Config.TextSize or 14,
+                    Text = Config.Title, TextSize = Config.TextSize or (UserInputService.TouchEnabled and 14 or 16),
                     TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
                     ThemeID = {TextColor3 = "Text"},
                 })
@@ -5603,7 +5627,7 @@ function UI:_BuildWindow(Config, startup)
         VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
         Utility:GlassStroke("Outline", 1),
     })
-    lyrisMark(MobileBtn,32,UDim2.fromOffset(6,6),1000)
+    lyrisMark(MobileBtn,40,UDim2.fromOffset(2,2),1000)
     enableDragging(MobileBtn)
 
     local visibilityRevision = 0
@@ -6506,17 +6530,17 @@ function UI:_BuildWindow(Config, startup)
             VexUI:Create("UIGradient", {Rotation = 90, Transparency = NumberSequence.new(0, 0.38)}),
         })
         local railTitle = VexUI:Create("TextLabel", {
-            Name = "MenuHeading", Parent = Main, Text = "EXPLORE", TextSize = 10, Font = Enum.Font.GothamBold,
+            Name = "MenuHeading", Parent = Main, Text = "NAVIGATION", TextSize = 10, Font = Enum.Font.GothamBold,
             TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
             Position = UDim2.fromOffset(21, Window.Topbar.Height + 22), Size = UDim2.fromOffset(110, 20),
             ZIndex = 200, ThemeID = {TextColor3 = "Muted"},
         })
         local pageHeading = VexUI:Create("TextLabel", {
-            Name = "PageHeading", Parent = Main, Text = "", Font = Enum.Font.GothamBold, TextSize = 21,
+            Name = "PageHeading", Parent = Main, Text = "", Font = Enum.Font.GothamBold, TextSize = 24,
             BackgroundTransparency = 1, TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 200, ThemeID = {TextColor3 = "Text"},
         })
-        local mark = lyrisMark(Main,36,UDim2.fromOffset(14,8),200)
+        local mark = lyrisMark(Main,40,UDim2.fromOffset(14,6),200)
         local brand = VexUI:Create("TextLabel", {
             Name = "CompactBrand", Parent = Main, Text = Window.Name,
             Position = UDim2.fromOffset(57,12), Size = UDim2.fromOffset(92,28),
@@ -6597,7 +6621,7 @@ function UI:_BuildWindow(Config, startup)
         })
         function Window:LayoutCompactHeader()
             local wide = self.Size.X.Offset >= 640
-            self.SideBarWidth = wide and 106 or 0
+            self.SideBarWidth = wide and math.clamp(math.round(self.Size.X.Offset * 0.235),184,224) or 0
             self.DockHeight = wide and 0 or 50
             railSurface.Visible, railTitle.Visible, sideRule.Visible = wide, wide, wide
             railSurface.Size = UDim2.new(0, self.SideBarWidth, 1, -self.Topbar.Height - 9)
@@ -6611,7 +6635,7 @@ function UI:_BuildWindow(Config, startup)
             TitleLabel.Visible = false
             TitleLabel.Size = UDim2.fromOffset(0,0)
             self:LayoutHeaderUtilities()
-            local headingTop = self.Topbar.Height + 19
+            local headingTop = self.Topbar.Height + 22
             pageHeading.Position = UDim2.fromOffset(self.SideBarWidth + 14, headingTop)
             pageHeading.Size = UDim2.new(1, -self.SideBarWidth - (wide and 218 or 30), 0, 30)
             searchButton.Position = wide and UDim2.new(1, -184, 0, headingTop) or UDim2.new(1, -100, 0, 12)
@@ -6642,7 +6666,7 @@ function UI:_BuildWindow(Config, startup)
                 self:FitPageTabs(self.DockGroup)
                 for _, tab in ipairs(self.TabList or {}) do self:PaintDockTab(tab) end
                 for _, state in pairs(self.NavigationSections or {}) do self:PaintDockSection(state) end
-                local gap, inset = 7, 1
+                local gap, inset = 5, 1
                 if not wide then
                     local count, space = 0, self.Size.X.Offset - 20
                     for _, entry in ipairs(dock:GetChildren()) do
@@ -6730,8 +6754,47 @@ function UI:_BuildWindow(Config, startup)
             local wide = self.SideBarWidth > 0
             local offset = self.SideBarWidth + 14
             local available = self.Size.X.Offset - offset - 16
-            local stripTop = self.Topbar.Height + (wide and 52 or 10)
-            self.PageTabHeight = section and (pageHeight + (wide and 42 or 0)) or 44
+            local target = wide and section and section.Slot or Main
+            if list.Parent ~= target then
+                list.Parent = target
+                list.CanvasPosition = Vector2.zero
+            end
+            list.ScrollingEnabled = not wide
+            list.Active = not wide
+            list.AutomaticCanvasSize = wide and Enum.AutomaticSize.None or Enum.AutomaticSize.X
+            list.UIListLayout.FillDirection = wide and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
+            list.UIListLayout.VerticalAlignment = wide and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center
+            list.UIListLayout.Padding = UDim.new(0,wide and 2 or tabGap)
+            list.UIPadding.PaddingLeft = UDim.new(0,wide and 12 or tabInset)
+            for _,item in pairs(self.NavigationSections or {}) do
+                item.ExtraHeight = wide and section == item and (#item.Tabs*38 + 6) or 0
+                item.Slot.Size = UDim2.fromOffset(item.Header.Size.X.Offset,(wide and 44 or 36)+item.ExtraHeight)
+            end
+            if wide then
+                self.PageTabHeight = 58
+                pageHeading.Visible = true
+                pageStrip.Visible = false
+                list.Position = UDim2.fromOffset(0,48)
+                list.Size = UDim2.fromOffset(self.SideBarWidth-20,pages and #pages*38 or 0)
+                for _,page in ipairs(pages or {}) do
+                    local title = page.NavigationTitle
+                    page.PageTabWidth = self.SideBarWidth-34
+                    page.NavigationFrame.Size = UDim2.fromOffset(page.PageTabWidth,36)
+                    title.Text = VexUI:TranslateText(page.Title)
+                    title.TextSize = 14
+                    title.TextXAlignment = Enum.TextXAlignment.Left
+                    title.Position = UDim2.fromOffset(0,0)
+                    title.UIPadding.PaddingLeft = UDim.new(0,17)
+                    title.UIPadding.PaddingRight = UDim.new(0,3)
+                    page.NavigationIcon.Visible = false
+                    page.ActiveRail.AnchorPoint = Vector2.new(0,0.5)
+                    page.ActiveRail.Position = UDim2.new(0,0,0.5,0)
+                    page.ActiveRail.Size = UDim2.fromOffset(3,18)
+                end
+                return
+            end
+            local stripTop = self.Topbar.Height + 10
+            self.PageTabHeight = section and pageHeight or 44
             pageHeading.Visible = wide or not section
             pageStrip.Visible = section ~= nil
             pageStrip.Position = UDim2.fromOffset(offset,stripTop+pageHeight-1)
@@ -6763,6 +6826,8 @@ function UI:_BuildWindow(Config, startup)
                 icon.Visible = true
                 icon.Size = UDim2.fromOffset(style.icon,style.icon)
                 icon.Position = UDim2.new(0, math.floor((page.PageTabWidth-metrics.width-iconSpace)/2), 0.5, 0)
+                page.ActiveRail.AnchorPoint = Vector2.new(0.5,1)
+                page.ActiveRail.Position = UDim2.new(0.5,0,1,0)
                 page.ActiveRail.Size = UDim2.fromOffset(math.min(24, metrics.width), 2)
             end
         end
@@ -6802,12 +6867,16 @@ function UI:_BuildWindow(Config, startup)
         local function paintMenuItem(item, button, icon, label, selected, hovered)
             local tree = Window.SideBarWidth > 0
             local width = tree and Window.SideBarWidth - 20 or math.clamp(#label.Text * 7 + 46,80,148)
-            button.Size = UDim2.fromOffset(width,tree and 58 or 36)
-            if item.Slot then item.Slot.Size = button.Size end
-            button.UICorner.CornerRadius = UDim.new(0,tree and 15 or 18)
-            button.UIStroke.Transparency = selected and 0.55 or 1
+            button.Size = UDim2.fromOffset(width,tree and 44 or 36)
+            if item.Slot then
+                item.Slot.Size = UDim2.fromOffset(width,button.Size.Y.Offset+(item.ExtraHeight or 0))
+                item.Caret.Visible = tree
+                item.Caret.Rotation = selected and 90 or 0
+            end
+            button.UICorner.CornerRadius = UDim.new(0,tree and 10 or 18)
+            button.UIStroke.Transparency = 1
             icon.Size = UDim2.fromOffset(tree and 20 or 17,tree and 20 or 17)
-            icon.Position = tree and UDim2.new(0.5,-10,0,9) or UDim2.new(0,10,0.5,-8)
+            icon.Position = tree and UDim2.new(0,12,0.5,-10) or UDim2.new(0,10,0.5,-8)
 
             Window:SetGlyphTint(icon, selected and "Accent" or "NavIcon")
             local role = (selected or hovered) and "Text" or "NavIcon"
@@ -6815,15 +6884,16 @@ function UI:_BuildWindow(Config, startup)
             local highlight = selected
             Utility:TweenObject(button, {BackgroundTransparency = highlight and 0.08 or hovered and 0.25 or 1}, 0.14)
             label.Visible = true
-            label.TextSize = tree and 11 or 12
+            label.TextSize = tree and 15 or 12
             label.Font = selected and Enum.Font.GothamBold or Enum.Font.GothamMedium
             label.TextTruncate = Enum.TextTruncate.AtEnd
-            label.TextXAlignment = tree and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
-            label.Position = tree and UDim2.fromOffset(0,31) or UDim2.fromOffset(item.Slot and 35 or 0,0)
-            label.Size = tree and UDim2.new(1,0,0,21) or UDim2.new(1,item.Slot and -39 or 0,1,0)
+            label.TextXAlignment = Enum.TextXAlignment.Left
+            local inset = tree and 43 or 35
+            label.Position = UDim2.fromOffset(item.Slot and inset or 0,0)
+            label.Size = UDim2.new(1,item.Slot and (tree and -70 or -39) or 0,1,0)
             VexUI:AddThemeObject(label, {TextColor3 = selected and "Accent" or role})
             if not item.Slot then
-                label.UIPadding.PaddingLeft = UDim.new(0,tree and 0 or 35)
+                label.UIPadding.PaddingLeft = UDim.new(0,inset)
                 label.UIPadding.PaddingRight = UDim.new(0,tree and 0 or 4)
             end
 
@@ -6853,6 +6923,8 @@ function UI:_BuildWindow(Config, startup)
                 Position=UDim2.fromOffset(38,0), Size=UDim2.new(1,-46,1,0), BackgroundTransparency=1,
                 TextSize=11, Font=Enum.Font.GothamMedium, TextXAlignment=Enum.TextXAlignment.Left,
                 TextTruncate=Enum.TextTruncate.AtEnd, ZIndex=206, ThemeID={TextColor3="NavIcon|Text"}})
+            state.Caret = CreateControlIcon(button,"chevron-right",14,206,"Muted")
+            state.Caret.Position = UDim2.new(1,-24,0.5,-7)
             self:PaintDockSection(state)
         end
         function Window:PaintDockSection(state)
@@ -7078,6 +7150,15 @@ function UI:CreateWindow(Config)
     Config = Config or {}
     Config = table.clone(Config)
     Config.Layout = Config.Layout or "Compact"
+    if Config.Layout == "Compact" and not game:GetService("UserInputService").TouchEnabled then
+        local camera = workspace.CurrentCamera
+        local viewport = camera and camera.ViewportSize or Vector2.new(1280,800)
+        local requested = Config.Size or UDim2.fromOffset(960,660)
+        Config.Size = UDim2.fromOffset(
+            math.max(640,math.min(viewport.X-48,math.max(960,requested.X.Offset))),
+            math.max(360,math.min(viewport.Y-64,math.max(660,requested.Y.Offset))))
+        Config.CardTransparency = math.min(Config.CardTransparency or 0,0.06)
+    end
     Config.Name = (Config.Name or "Lyris"):gsub("[Aa][Ee][Rr][Oo]", "Lyris")
     local startup = Config.Loader ~= false and VexUI:StartupLoader(Config) or nil
     local ok, result = pcall(self._BuildWindow, self, Config, startup)
